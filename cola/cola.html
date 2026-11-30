@@ -1,0 +1,113 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@page{size:A4;margin:9mm}body{font:9.3pt/1.28 Arial,sans-serif;margin:0}
+h1{font-size:13pt;margin:0 0 4px;border-bottom:2px solid #000}h2{font-size:10.5pt;background:#ddd;padding:1px 4px;margin:6px 0 3px}
+.c{columns:2;column-gap:7mm}.b{break-inside:avoid;border:1px solid #999;padding:3px 5px;margin-bottom:5px}
+code,.f{font-family:"Cambria Math",Cambria,serif;font-size:10pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:1px 3px;font-size:8.8pt}
+.pb{break-before:page}b.r{color:#b00}
+</style></head><body>
+<h1>FOLHA 1 — Estabilidade (Polos/Zeros) + Routh–Hurwitz</h1><div class="c">
+<div class="b"><b>Conceitos</b><br>• <b>Polos</b> = raízes do DENOMINADOR; <b>Zeros</b> = raízes do NUMERADOR.<br>
+• Numerador constante (8, 4, 10…) → <b>sem zeros finitos</b>.<br>
+• Bhaskara: s = [−b ± √(b²−4ac)] / 2a. Δ&lt;0 → polos complexos σ ± jω.<br>
+• Plano s: eixo horizontal Re (σ), vertical Im (jω). Polo = “X”, zero = “O”.</div>
+<div class="b"><b>Classificação da estabilidade</b>
+<table><tr><th>Polos</th><th>Classificação</th><th>Resposta livre</th></tr>
+<tr><td>Todos Re&lt;0, reais</td><td>Assint. estável</td><td>Decai exponencial, sem oscilar (e<sup>−at</sup>)</td></tr>
+<tr><td>Todos Re&lt;0, complexos</td><td>Assint. estável</td><td>Oscilação <b>amortecida</b> e<sup>−σt</sup>sen(ωt)</td></tr>
+<tr><td>Simples sobre eixo jω (Re=0), nenhum no SPD</td><td>Marginalmente estável</td><td>Oscilação <b>não amortecida</b> (sen ωt constante)</td></tr>
+<tr><td>Algum Re&gt;0 (semiplano direito)</td><td><b class="r">Instável</b></td><td>Cresce sem limite (e<sup>+at</sup>)</td></tr>
+<tr><td>Polo repetido no eixo jω</td><td>Instável</td><td>t·sen(ωt) cresce</td></tr></table>
+Parte real → velocidade de decaimento. Parte imaginária → frequência de oscilação.</div>
+<div class="b"><b>Exercício 1 (resolvido)</b><br>
+<b>G1 = 8/(s²+5s+6)</b>: (s+2)(s+3) → p = −2, −3. Sem zeros. Reais negativos → <b>assint. estável</b>, sem oscilação.<br>
+<b>G2 = 4/(s²−s−6)</b>: (s−3)(s+2) → p = 3, −2. Polo +3 no SPD → <b class="r">instável</b> (cresce exponencialmente).<br>
+<b>G3 = 10/(s²+9)</b>: s² = −9 → p = ±3j. Polos simples no eixo jω → <b>marginalmente estável</b>, oscilação não amortecida com ω = 3 rad/s.<br>
+<b>G4 = 5/(s²+4s+13)</b>: s = [−4 ± √(16−52)]/2 = [−4 ± 6j]/2 → p = −2 ± 3j → <b>assint. estável</b>, oscilações amortecidas (decai e<sup>−2t</sup>, ω = 3).</div>
+<div class="b"><b>Routh–Hurwitz</b> — para a<sub>3</sub>s³+a<sub>2</sub>s²+a<sub>1</sub>s+a<sub>0</sub>:
+<table><tr><td>s³</td><td>a3</td><td>a1</td></tr><tr><td>s²</td><td>a2</td><td>a0</td></tr>
+<tr><td>s¹</td><td>(a2·a1 − a3·a0)/a2</td><td>0</td></tr><tr><td>s⁰</td><td>a0</td><td></td></tr></table>
+Regra geral linha nova: b = (A·B′ − A′·B)/A com cruzamento: <span class="f">b₁ = (a₂a₁ − a₃a₀)/a₂</span>.<br>
+• Estável ⇔ <b>todos da 1ª coluna &gt; 0</b>.<br>• Nº de trocas de sinal = nº de polos no SPD.<br>
+• Atalho 3ª ordem: estável ⇔ todos coef. &gt;0 e <b>a2·a1 &gt; a3·a0</b>.<br>
+• Linha de zeros → ganho crítico. Use eq. auxiliar da linha acima (s²): a2 s² + a0 = 0 → s = ±jω (cruzamento do eixo jω).</div>
+<div class="b"><b>Exemplo (Ex.2): s³ + 9s² + 18s + K = 0</b>
+<table><tr><td>s³</td><td>1</td><td>18</td></tr><tr><td>s²</td><td>9</td><td>K</td></tr><tr><td>s¹</td><td>(162 − K)/9</td><td>0</td></tr><tr><td>s⁰</td><td>K</td><td></td></tr></table>
+K&gt;0 e 162−K&gt;0 → <b>0 &lt; K &lt; 162</b>.<br>K=162: 9s²+162=0 → s = ±j√18 = <b>±j4,243</b>.</div>
+<div class="b"><b>Checklist da questão de estabilidade</b><br>1) Fatore denominador (soma/produto ou Bhaskara)<br>2) Liste polos e zeros<br>3) Desenhe plano s com X<br>4) Olhe o sinal da parte real → classifique<br>5) Descreva resposta (tabela acima)</div>
+</div>
+
+<h1 class="pb">FOLHA 2 — Lugar Geométrico das Raízes (LGR)</h1><div class="c">
+<div class="b"><b>Regras do LGR</b> (realimentação negativa, 1 + K·G(s)H(s) = 0, K ≥ 0)<br>
+1. <b>Ramos</b> = n (nº de polos de malha aberta). Começam nos <b>polos</b> (K=0) e terminam nos <b>zeros</b> (K→∞); n−m ramos vão ao infinito.<br>
+2. <b>Eixo real</b>: ponto pertence ao LGR se há nº <b>ÍMPAR</b> de polos+zeros reais à sua <b>direita</b>.<br>
+3. <b>Simétrico</b> em relação ao eixo real.<br>
+4. <b>Assíntotas</b>: n−m retas.<br>
+ &nbsp;<span class="f">σ<sub>a</sub> = (Σpolos − Σzeros)/(n − m)</span><br>
+ &nbsp;<span class="f">θ<sub>q</sub> = (2q+1)·180°/(n − m)</span>, q = 0,1,…,n−m−1<br>
+ &nbsp;n−m=1 → 180°; =2 → 90°,270°; =3 → 60°,180°,300°; =4 → 45°,135°,225°,315°.<br>
+5. <b>Ponto de saída/chegada</b>: isolar K = −1/(GH), fazer <b>dK/ds = 0</b>; só vale a raiz que está em segmento do LGR.<br>
+6. <b>Cruzamento do eixo jω</b>: Routh–Hurwitz (K crítico + eq. auxiliar) ou substituir s=jω.</div>
+<div class="b"><b>Exercício 2:</b> G(s)H(s) = K / [s(s+3)(s+6)]<br>
+<b>a)</b> Polos: 0, −3, −6. Sem zeros finitos. n=3, m=0.<br>
+<b>b)</b> 3 ramos, todos tendendo ao infinito.<br>
+<b>c)</b> Segmentos: <b>(−∞, −6)</b> e <b>(−3, 0)</b>.<br>
+<b>d)</b> σa = (0−3−6)/3 = <b>−3</b>; θ = <b>60°, 180°, 300°</b>.<br>
+<b>e)</b> Eq. caract.: 1 + K/[s(s+3)(s+6)] = 0<br>
+ K = −s(s+3)(s+6) = −s³ − 9s² − 18s<br>
+ dK/ds = −3s² − 18s − 18 = 0 → s² + 6s + 6 = 0<br>
+ s = −3 ± √3 → s₁ = <b>−1,268</b> (válido, está em (−3,0)); s₂ = −4,732 (descartado, fora do LGR).<br>
+<b>f)</b> s³ + 9s² + 18s + K = 0 → Routh → <b>0 &lt; K &lt; 162</b>.<br>
+ Cruza eixo jω em <b>s = ±j4,243</b> quando K=162.<br>
+<b>g)</b> Esboço: ver abaixo.</div>
+<div class="b"><b>Esboço do LGR (Ex. 2)</b><br>
+<svg width="330" height="210" viewBox="-11 -6.5 15 13" style="font-size:.6px">
+<line x1="-11" y1="0" x2="3.5" y2="0" stroke="#000" stroke-width=".05"/><line x1="0" y1="-6.5" x2="0" y2="6.5" stroke="#000" stroke-width=".05"/>
+<line x1="-3" y1="0" x2="1" y2="-6.93" stroke="#999" stroke-dasharray=".2" stroke-width=".05"/><line x1="-3" y1="0" x2="1" y2="6.93" stroke="#999" stroke-dasharray=".2" stroke-width=".05"/>
+<line x1="-11" y1="0" x2="-6" y2="0" stroke="blue" stroke-width=".2"/><line x1="-3" y1="0" x2="0" y2="0" stroke="blue" stroke-width=".2"/>
+<path d="M-1.27 0 C-1.27 -1.8 -0.5 -3.3 0 -4.24 L0.9 -6.3" fill="none" stroke="blue" stroke-width=".12"/><path d="M-1.27 0 C-1.27 1.8 -0.5 3.3 0 4.24 L0.9 6.3" fill="none" stroke="blue" stroke-width=".12"/>
+<g stroke="#000" stroke-width=".12"><path d="M-.3-.3L.3.3M-.3.3L.3-.3"/><path d="M-3.3-.3L-2.7.3M-3.3.3L-2.7-.3"/><path d="M-6.3-.3L-5.7.3M-6.3.3L-5.7-.3"/></g>
+<circle cx="0" cy="-4.24" r=".2" fill="red"/><circle cx="0" cy="4.24" r=".2" fill="red"/>
+<text x="-.4" y="1">0</text><text x="-3.4" y="1">−3</text><text x="-6.4" y="1">−6</text><text x="-1.9" y="-.4">−1,27</text><text x=".3" y="-4.2">j4,24 (K=162)</text><text x="-3.4" y="-.5">σa</text></svg></div>
+<div class="b"><b>Roteiro de prova (LGR)</b><br>1) Polos/zeros, n, m → nº ramos<br>2) Segmentos (regra do ímpar)<br>3) σa e θ<br>4) K = −1/GH → dK/ds = 0<br>5) Expandir eq. caract. → Routh → faixa de K e ponto jω<br>6) Desenhar: polos X, segmentos, assíntotas pontilhadas a partir de σa, curvas saindo do ponto de saída seguindo assíntotas.</div>
+<div class="b"><b>Dica de contas</b><br>s(s+3)(s+6) = s(s²+9s+18) = s³+9s²+18s<br>s(s+1)(s+3) = s³+4s²+3s<br>(s+a)(s+b) = s² + (a+b)s + ab</div>
+</div>
+
+<h1 class="pb">FOLHA 3 — Projeto de PID por Alocação de Polos</h1><div class="c">
+<div class="b"><b>Fórmulas de 2ª ordem</b><br>
+Polinômio padrão: <span class="f">s² + 2ζω<sub>n</sub>s + ω<sub>n</sub>²</span><br>
+Polos: <span class="f">s = −ζω<sub>n</sub> ± jω<sub>n</sub>√(1−ζ²)</span><br>
+Sobressinal: <span class="f">Mp = e<sup>−ζπ/√(1−ζ²)</sup></span><br>
+ζ a partir de Mp: <span class="f">ζ = −ln(Mp) / √(π² + ln²(Mp))</span><br>
+Acomodação 2%: <span class="f">ts ≈ 4/(ζω<sub>n</sub>)</span> &nbsp;(5%: 3/(ζωn))<br>
+Pico: tp = π/(ωn√(1−ζ²))<br>
+<table><tr><th>Mp</th><td>2%</td><td>5%</td><td>8%</td><td>10%</td><td>20%</td></tr><tr><th>ζ</th><td>0,78</td><td>0,69</td><td>0,627</td><td>0,59</td><td>0,46</td></tr></table>
+ln(0,08) = −2,526; ln(0,05) = −2,996; ln(0,1) = −2,303</div>
+<div class="b"><b>Controladores</b><br>PID: <span class="f">C(s) = Kp + Ki/s + Kd·s = (Kd s² + Kp s + Ki)/s</span><br>
+P → reduz erro, mas não zera; I → <b>zera erro ao degrau</b> (adiciona polo em s=0); D → amortece, reduz sobressinal.<br>
+Malha fechada: <span class="f">T = CG/(1+CG)</span>; eq. caract.: <b>1 + C(s)G(s) = 0</b><br>
+Erro (degrau): <span class="f">e<sub>ss</sub> = lim<sub>s→0</sub> s·R(s)[1−T(s)] = 1 − T(0)</span><br>
+Sem integrador: e<sub>ss</sub> = 1/(1+Kp<sub>pos</sub>), Kpos = lim G(0).</div>
+<div class="b"><b>Por que não Ziegler–Nichols?</b> Com só P: s² + 4s + 3 + 4Kp = 0 → s = −2 ± √(1−4Kp). Parte real sempre −2 → nunca cruza o eixo jω → <b>não há ganho crítico</b> → ZN (ganho crítico) inaplicável. Usa-se <b>alocação de polos + LGR</b>.</div>
+<div class="b"><b>Exercício 3 — Veículo autônomo</b><br>G(s) = 4/[(s+1)(s+3)], realim. unitária. Req.: ts ≤ 1,5 s; Mp ≤ 8%; e<sub>ss</sub> &lt; 0,5%; assint. estável.<br>
+<b>P1 Diagrama:</b> R → (+/−) → E → [PID] → U → [Planta] → V, realimentação unitária.<br>
+ C·G = 4(Kd s² + Kp s + Ki) / [s(s+1)(s+3)]<br>
+<b>P2 Metodologia:</b> alocação de polos (ver quadro ao lado).<br>
+<b>P3 Requisitos:</b> ζmin = −ln0,08/√(π²+ln²0,08) ≈ <b>0,627</b>; 1,5 ≥ 4/(ζωn) → <b>ζωn ≥ 2,667</b>.<br>
+ Adota com folga: <b>ζ = 0,8; ωn = 6</b> (ζωn = 4,8 ✓)<br>
+ Polos dominantes: −0,8·6 ± j6√(1−0,64) = <b>−4,8 ± 3,6j</b><br>
+ 3º polo (sistema de 3ª ordem) ≥ 5× afastado: <b>s₃ = −24</b><br>
+<b>P4 Eq. desejada:</b> Pd = (s+24)(s² + 9,6s + 36)<br>
+ = <b>s³ + 33,6s² + 266,4s + 864</b><br>
+<b>P5 Eq. do sistema:</b> s(s+1)(s+3) + 4(Kd s² + Kp s + Ki) = 0<br>
+ s³ + (4+4Kd)s² + (3+4Kp)s + 4Ki = 0<br>
+ Igualando: 4+4Kd = 33,6 → <b>Kd = 7,4</b><br>
+ &nbsp;3+4Kp = 266,4 → <b>Kp = 65,85</b><br>
+ &nbsp;4Ki = 864 → <b>Ki = 216</b><br>
+ <b>C(s) = 65,85 + 216/s + 7,4s</b><br>
+<b>P6 Malha fechada:</b><br>
+ T(s) = (29,6s² + 263,4s + 864)/(s³ + 33,6s² + 266,4s + 864)<br>
+<b>P7 Erro:</b> e<sub>ss</sub> = 1 − T(0) = 1 − 864/864 = <b>0</b> ✓ (&lt;0,5%)<br>
+<b>Validação:</b> resposta ao degrau (simulação) — os zeros do PID podem aumentar um pouco o sobressinal; se Mp &gt; 8%, aumentar ζ ou afastar polos.</div>
+<div class="b"><b>Receita genérica (planta 2ª ordem + PID)</b><br>1) ζ pelo Mp, ζωn pelo ts → escolher ζ, ωn com folga<br>2) Polos dominantes; 3º polo = 5 a 10× a parte real<br>3) Pd(s) = (s+p₃)(s²+2ζωn s+ωn²), expandir<br>4) Eq. caract. do sistema com Kp,Ki,Kd<br>5) Igualar coeficientes → ganhos<br>6) T(s) e e<sub>ss</sub> = 1 − T(0)<br>
+Planta K/(s²+a s+b) + PID: s³ + (a+K·Kd)s² + (b+K·Kp)s + K·Ki</div>
+</div></body></html>
