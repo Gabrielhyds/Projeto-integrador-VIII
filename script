@@ -6,7 +6,7 @@ Quanto mais quente: céu laranja, sol crescendo, brasas subindo, ar tremendo.
 No meio: céu calmo, folhas levadas pelo vento.
 
 Instalar:  py -m pip install flask requests
-Rodar:     py main.py
+Rodar:     py script        (ou: python3 script)
 Abrir:     http://localhost:5000
 """
 import math
@@ -99,7 +99,7 @@ PAGINA = r"""<!doctype html>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:#0d1b2a;font-family:Barlow,system-ui,sans-serif;color:#fff}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-  #cena{filter:url(#tremor)}
+  #cena.tremendo{filter:url(#tremor)}
   .hud{position:fixed;left:50%;top:9vh;transform:translateX(-50%);text-align:center;z-index:3;
        text-shadow:0 4px 30px rgba(0,0,0,.45);pointer-events:none}
   .valor{font-family:"Chakra Petch",sans-serif;font-size:clamp(4.5rem,15vw,10rem);line-height:1;font-weight:700;
@@ -159,9 +159,14 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 const $ = s => document.querySelector(s);
 const cena = $("#cena"), cx = cena.getContext("2d");
 const frente = $("#frente"), fx = frente.getContext("2d");
-let W, H;
-function redimensionar(){ W = cena.width = frente.width = innerWidth; H = cena.height = frente.height = innerHeight; }
-redimensionar(); addEventListener("resize", redimensionar);
+let W = 0, H = 0;
+W = cena.width = frente.width = innerWidth; H = cena.height = frente.height = innerHeight;
+function redimensionar(){
+  const W0 = W, H0 = H;
+  W = cena.width = frente.width = innerWidth; H = cena.height = frente.height = innerHeight;
+  // reposiciona as partículas proporcionalmente para não "amontoarem" ao mudar o tamanho da janela
+  if (W0 && H0) [neve, brasas, folhas].forEach(lista => lista.forEach(p => { p.x *= W / W0; p.y *= H / H0; }));
+}
 
 /* ---------- lógica: temperatura -> intensidade de frio e de calor (0..1) ---------- */
 let cfg = { min: 2, max: 30, frio: 12, calor: 24 };
@@ -193,12 +198,14 @@ const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 /* ---------- partículas ---------- */
 const neve = [], brasas = [], folhas = [];
 const r = Math.random;
-function novaNeve(topo){ return { x: r() * W, y: topo ? -10 : r() * H, v: .6 + r() * 1.8, t: 1 + r() * 3.5, f: r() * 6.3 }; }
-function novaBrasa(base){ return { x: r() * W, y: base ? H + 10 : r() * H, v: .8 + r() * 2.5, t: 1 + r() * 2.5, f: r() * 6.3 }; }
+// z = profundidade (0 longe .. 1 perto): flocos/brasas próximos são maiores, mais rápidos e mais opacos (paralaxe)
+function novaNeve(topo){ const z = r(); return { x: r() * (W + 200) - 200, y: topo ? -10 : r() * H, z, v: .5 + z * 1.9, t: 1 + z * 3.5, f: r() * 6.3 }; }
+function novaBrasa(base){ const z = r(); return { x: r() * W, y: base ? H + 10 : r() * H, z, v: .8 + z * 2.5, t: 1 + z * 2.5, f: r() * 6.3, vida: 1 }; }
 function novaFolha(){ return { x: -20, y: r() * H * .8, v: 1 + r() * 2, f: r() * 6.3, g: r() * 6.3 }; }
 for (let i = 0; i < 260; i++) neve.push(novaNeve(false));
 for (let i = 0; i < 160; i++) brasas.push(novaBrasa(false));
 for (let i = 0; i < 14; i++) { const f = novaFolha(); f.x = r() * W; folhas.push(f); }
+redimensionar(); addEventListener("resize", redimensionar);
 
 /* montanhas fixas (perfil gerado uma vez) */
 const serra = [...Array(40)].map((_, i) => .55 + .18 * Math.sin(i * .7) + .08 * Math.sin(i * 2.3) + r() * .03);
@@ -241,8 +248,9 @@ function personagem(agora){
 
   // lógica da morte: sem roupa nenhuma num frio forte por 3 s
   if (!morte.inicio) {
-    if (vestido === 0 && frio > .5) morte.exposto += 1 / 60; else morte.exposto = Math.max(0, morte.exposto - 2 / 60);
-    if (calor > .8) morte.aquecendo += 1 / 60; else morte.aquecendo = Math.max(0, morte.aquecendo - 2 / 60);
+    const seg = dt / 60;   // segundos reais deste quadro
+    if (vestido === 0 && frio > .5) morte.exposto += seg; else morte.exposto = Math.max(0, morte.exposto - 2 * seg);
+    if (calor > .8) morte.aquecendo += seg; else morte.aquecendo = Math.max(0, morte.aquecendo - 2 * seg);
     if (morte.exposto > 3) { morte.inicio = agora; morte.tipo = "frio"; anunciarMorte(); }
     else if (morte.aquecendo > 5) { morte.inicio = agora; morte.tipo = "calor"; anunciarMorte(); }
   }
@@ -389,7 +397,7 @@ function personagem(agora){
   ITENS.forEach(k => {
     const p = itens[k].solto; if (!p) return;
     if (!p.arrastando) {
-      p.vy += .6; p.x += p.vx; p.y += p.vy; p.vx *= .97; p.rot += p.vx * .02;
+      p.vy += .6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(.97, dt); p.rot += p.vx * .02 * dt;
       if (p.y > chao - 6 * s) { p.y = chao - 6 * s; p.vy *= -.3; p.vx *= .7; }
     }
     fx.save(); fx.translate(p.x, p.y); fx.rotate(p.rot); fx.scale(s, s);
@@ -399,17 +407,17 @@ function personagem(agora){
     fx.restore();
   });
 
-  if (!morto && sente > .3 && quadro % 6 === 0) fumacas.push({ x: x0 + 20 * s, y: chao + (hy + 14) * s, r: 4 * s, a: .5 });
-  if (derreteu && quadro % 8 === 0 && agora - morte.inicio < 6000) fumacas.push({ x: x0 + (Math.random() * 160 - 80) * s, y: chao - 10 * s, r: 6 * s, a: .4 });
-  if (!morto && calor > .3 && Math.random() < calor * .15 + derretendo * .5) gotas.push({ x: x0 + (Math.random() * 50 - 25) * s, y: chao + (hy - 15) * s, v: 0 });
+  if (!morto && sente > .3 && Math.random() < dt / 6) fumacas.push({ x: x0 + 20 * s, y: chao + (hy + 14) * s, r: 4 * s, a: .5 });
+  if (derreteu && Math.random() < dt / 8 && agora - morte.inicio < 6000) fumacas.push({ x: x0 + (Math.random() * 160 - 80) * s, y: chao - 10 * s, r: 6 * s, a: .4 });
+  if (!morto && calor > .3 && Math.random() < (calor * .15 + derretendo * .5) * dt) gotas.push({ x: x0 + (Math.random() * 50 - 25) * s, y: chao + (hy - 15) * s, v: 0 });
   for (let i = fumacas.length - 1; i >= 0; i--) {
-    const f = fumacas[i]; f.x += 1.2 * s; f.y -= .5 * s; f.r += .5 * s; f.a -= .008;
+    const f = fumacas[i]; f.x += 1.2 * s * dt; f.y -= .5 * s * dt; f.r += .5 * s * dt; f.a -= .008 * dt;
     if (f.a <= 0) { fumacas.splice(i, 1); continue; }
     fx.fillStyle = `rgba(255,255,255,${f.a})`; fx.beginPath(); fx.arc(f.x, f.y, f.r, 0, 7); fx.fill();
   }
   fx.fillStyle = "rgba(140,210,255,.9)";
   for (let i = gotas.length - 1; i >= 0; i--) {
-    const g = gotas[i]; g.v += .25; g.y += g.v;
+    const g = gotas[i]; g.v += .25 * dt; g.y += g.v * dt;
     if (g.y > chao) { gotas.splice(i, 1); continue; }
     fx.beginPath(); fx.moveTo(g.x, g.y - 6 * s); fx.quadraticCurveTo(g.x + 4 * s, g.y, g.x, g.y + 3 * s);
     fx.quadraticCurveTo(g.x - 4 * s, g.y, g.x, g.y - 6 * s); fx.fill();
@@ -435,7 +443,9 @@ frente.addEventListener("pointermove", e => {
   }
   frente.style.cursor = segurando ? "grabbing" : itemSob(e.clientX, e.clientY) ? "grab" : "default";
 });
-frente.addEventListener("pointerup", () => { if (segurando) { itens[segurando].solto.arrastando = false; segurando = null; } });
+const soltar = () => { if (segurando) { itens[segurando].solto.arrastando = false; segurando = null; } };
+frente.addEventListener("pointerup", soltar);
+frente.addEventListener("pointercancel", soltar);
 
 function anunciarMorte(){
   const el = $("#estado"); el.textContent = morte.tipo === "calor" ? "🫠 Ele derreteu de calor!" : "💀 Ele morreu de frio!";
@@ -447,13 +457,16 @@ function reviver(){
   $("#reviver").hidden = true; estadoAnterior = null; atualizar();
 }
 
-let quadro = 0;
+// dt = duração do quadro em "quadros de 60 Hz": a animação tem a mesma velocidade em monitores de 60, 120 ou 144 Hz
+let dt = 1, ultimoT = null;
+const suave = (k) => 1 - Math.pow(1 - k, dt);   // suavização exponencial independente do FPS
 function desenhar(agora){
-  quadro++;
-  // suaviza para a mudança ser gradual, nunca um salto
-  frio += (alvoFrio - frio) * .02;
-  calor += (alvoCalor - calor) * .02;
-  if (tempAlvo !== null) { tempVista = tempVista === null ? tempAlvo : tempVista + (tempAlvo - tempVista) * .08; $("#num").textContent = tempVista.toFixed(1).replace(".", ","); }
+  dt = ultimoT === null ? 1 : Math.min(3, (agora - ultimoT) / (1000 / 60));   // limita saltos (aba em segundo plano)
+  ultimoT = agora;
+  // suaviza para a mudança de cenário ser gradual, nunca um salto
+  frio += (alvoFrio - frio) * suave(.02);
+  calor += (alvoCalor - calor) * suave(.02);
+  if (tempAlvo !== null) { tempVista = tempVista === null ? tempAlvo : tempVista + (tempAlvo - tempVista) * suave(.08); $("#num").textContent = tempVista.toFixed(1).replace(".", ","); }
 
   /* céu */
   const g = cx.createLinearGradient(0, 0, 0, H);
@@ -501,7 +514,8 @@ function desenhar(agora){
     cx.restore();
   }
 
-  /* ar tremendo de calor (filtro SVG) */
+  /* ar tremendo de calor (filtro SVG) — só liga o filtro quando há calor, pois ele é caro */
+  cena.classList.toggle("tremendo", calor > .03);
   $("#desloc").setAttribute("scale", (calor * 22).toFixed(1));
   $("#turb").setAttribute("baseFrequency", `0.008 ${(.03 + Math.sin(agora / 700) * .006).toFixed(4)}`);
 
@@ -511,32 +525,39 @@ function desenhar(agora){
   // folhas ao vento: só no clima ameno
   const ameno = 1 - Math.max(frio, calor);
   folhas.forEach((p, i) => {
-    p.f += .03; p.g += .05; p.x += p.v; p.y += Math.sin(p.f) * 1.2;
+    p.f += .03 * dt; p.g += .05 * dt; p.x += p.v * dt; p.y += Math.sin(p.f) * 1.2 * dt;
     if (p.x > W + 20) folhas[i] = novaFolha();
     fx.save(); fx.globalAlpha = ameno * .8; fx.translate(p.x, p.y); fx.rotate(p.g);
     fx.fillStyle = "#8fd18a"; fx.beginPath(); fx.ellipse(0, 0, 9, 4, 0, 0, 7); fx.fill(); fx.restore();
   });
 
   // neve: quantidade e vento proporcionais ao frio
+  // (todas as partículas se movem sempre; a temperatura só controla QUANTAS aparecem — assim não "congelam" no lugar)
   const qtdNeve = Math.round(neve.length * frio), vento = 1 + frio * 2.5;
-  fx.fillStyle = "rgba(255,255,255,.9)";
-  for (let i = 0; i < qtdNeve; i++) {
-    const p = neve[i]; p.f += .02;
-    p.y += p.v * vento; p.x += Math.sin(p.f) * .8 + frio * 1.5;
+  for (let i = 0; i < neve.length; i++) {
+    const p = neve[i]; p.f += .02 * dt;
+    p.y += p.v * vento * dt; p.x += (Math.sin(p.f) * .8 + frio * 1.5 * (.5 + p.z)) * dt;
     if (p.y > H + 10 || p.x > W + 10) { neve[i] = novaNeve(true); continue; }
+    if (i >= qtdNeve) continue;
+    fx.fillStyle = `rgba(255,255,255,${.45 + p.z * .5})`;
     fx.beginPath(); fx.arc(p.x, p.y, p.t, 0, 7); fx.fill();
   }
 
   // brasas subindo: quantidade e velocidade proporcionais ao calor
+  // brilho feito com mistura aditiva ("lighter") em vez de shadowBlur, que travava a animação com muitas brasas
   const qtdBrasa = Math.round(brasas.length * calor);
-  fx.save(); fx.shadowColor = "#ff7a2e"; fx.shadowBlur = 10;
-  for (let i = 0; i < qtdBrasa; i++) {
-    const p = brasas[i]; p.f += .08;
-    p.y -= p.v * (1 + calor); p.x += Math.sin(p.f) * 1.1;
+  fx.save(); fx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < brasas.length; i++) {
+    const p = brasas[i]; p.f += .08 * dt;
+    p.y -= p.v * (1 + calor) * dt; p.x += Math.sin(p.f) * 1.1 * dt;
     if (p.y < -10) { brasas[i] = novaBrasa(true); continue; }
+    if (i >= qtdBrasa) continue;
     const a = .5 + .5 * Math.sin(p.f * 3);
-    fx.fillStyle = `rgba(255,${Math.round(120 + 90 * a)},50,${.4 + .6 * a})`;
-    fx.beginPath(); fx.arc(p.x, p.y, p.t, 0, 7); fx.fill();
+    const some = clamp(p.y / (H * .35));          // brasa vai apagando ao chegar no alto da tela
+    fx.fillStyle = `rgba(255,${Math.round(90 + 60 * a)},30,${.18 * some})`;
+    fx.beginPath(); fx.arc(p.x, p.y, p.t * 3, 0, 7); fx.fill();          // halo
+    fx.fillStyle = `rgba(255,${Math.round(120 + 90 * a)},50,${(.4 + .6 * a) * some})`;
+    fx.beginPath(); fx.arc(p.x, p.y, p.t, 0, 7); fx.fill();              // núcleo
   }
   fx.restore();
 
