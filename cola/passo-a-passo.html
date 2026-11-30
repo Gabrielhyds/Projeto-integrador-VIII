@@ -1,0 +1,82 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@page{size:A4;margin:11mm}body{font:10pt/1.35 Arial,sans-serif;margin:0}
+h1{font-size:15pt;border-bottom:2px solid #000;margin:0 0 6px}h2{font-size:12pt;background:#222;color:#fff;padding:2px 6px;margin:10px 0 5px}
+h3{font-size:10.5pt;margin:7px 0 2px}.p{border-left:4px solid #36c;padding:2px 8px;margin:4px 0;background:#f3f6fc;break-inside:avoid}
+.x{border:1px dashed #888;padding:4px 8px;margin:5px 0;break-inside:avoid}.w{color:#b00;font-weight:bold}table{border-collapse:collapse}td,th{border:1px solid #888;padding:1px 5px}
+.pb{break-before:page}</style></head><body>
+<h1>Passo a passo — como resolver cada tipo de exercício</h1>
+Os 3 tipos de questão dos slides. Para cada um: o que fazer em cada passo, o que escrever na prova, e um exercício novo resolvido para treinar.
+
+<h2>TIPO 1 — Análise de estabilidade (polos e zeros)</h2>
+<i>Enunciado típico: “dado G(s) = N(s)/D(s), determine polos, zeros, represente no plano s, classifique e descreva a resposta livre.”</i>
+<div class="p"><b>Passo 1 — Zeros:</b> iguale o NUMERADOR a zero. Se for só um número (8, 10…) escreva: “não há zeros finitos”.</div>
+<div class="p"><b>Passo 2 — Polos:</b> iguale o DENOMINADOR a zero e resolva.<br>
+• Tente fatorar: procure dois números com <b>soma = coef. de s</b> e <b>produto = termo constante</b>. Ex.: s²+5s+6 → 2 e 3 → (s+2)(s+3) → polos −2 e −3.<br>
+• Sem termo em s (s²+9): s² = −9 → s = ±3j.<br>
+• Não fatorou? Bhaskara: s = [−b ± √(b²−4ac)]/2. Se Δ &lt; 0: √(−36) = 6j.</div>
+<div class="p"><b>Passo 3 — Plano s:</b> desenhe eixos Re (horizontal) e Im (vertical), marque cada polo com <b>X</b> (e zeros com <b>O</b>) em (parte real, parte imaginária).</div>
+<div class="p"><b>Passo 4 — Classifique</b> olhando a PARTE REAL de todos os polos:<br>
+• todos &lt; 0 → <b>assintoticamente estável</b><br>• algum &gt; 0 → <span class="w">instável</span><br>• nenhum &gt; 0 e algum simples = 0 (sobre o eixo jω) → <b>marginalmente estável</b></div>
+<div class="p"><b>Passo 5 — Descreva a resposta livre:</b><br>
+• polos reais negativos → decai exponencialmente <b>sem oscilar</b><br>• complexos com parte real negativa → <b>oscilação amortecida</b> (some com o tempo)<br>
+• imaginários puros → <b>oscilação não amortecida</b> (amplitude constante, frequência = parte imaginária)<br>• polo positivo → <b>cresce sem limite</b></div>
+<div class="x"><b>Treino:</b> G(s) = 3/(s² + 2s + 5)<br>
+1) Sem zeros finitos. 2) Δ = 4 − 20 = −16 → s = (−2 ± 4j)/2 = <b>−1 ± 2j</b>. 3) X em (−1, 2) e (−1, −2).<br>
+4) Parte real −1 &lt; 0 → assint. estável. 5) Oscilação amortecida (decai como e<sup>−t</sup>, oscila com ω = 2 rad/s).</div>
+
+<h2>TIPO 2 — Lugar Geométrico das Raízes (LGR)</h2>
+<i>Enunciado típico: “G(s)H(s) = K / [s(s+a)(s+b)]: polos/zeros, nº de ramos, segmentos, assíntotas, ponto de saída, faixa de K estável, esboço.”</i>
+<div class="p"><b>Passo 1 — Polos e zeros de malha aberta:</b> raízes de cada fator do denominador (s → 0; s+3 → −3). Conte <b>n</b> = nº de polos, <b>m</b> = nº de zeros.<br>
+Escreva: “o LGR tem <b>n ramos</b>; n−m deles tendem ao infinito”.</div>
+<div class="p"><b>Passo 2 — Segmentos do eixo real:</b> coloque os polos/zeros reais numa reta. Teste um ponto em cada intervalo: conte quantos polos+zeros estão à DIREITA dele. <b>Ímpar → pertence ao LGR</b>.<br>
+Ex.: polos 0, −3, −6 → entre −3 e 0 (1 à direita ✓), entre −6 e −3 (2 ✗), antes de −6 (3 ✓) → <b>(−∞,−6) e (−3,0)</b>.</div>
+<div class="p"><b>Passo 3 — Assíntotas:</b><br>σ<sub>a</sub> = (soma dos polos − soma dos zeros)/(n − m)<br>θ = (2q+1)·180°/(n−m), q = 0, 1, …, n−m−1<br>
+Para n−m = 3: 60°, 180°, 300°. Para n−m = 2: 90°, 270°.</div>
+<div class="p"><b>Passo 4 — Ponto de saída:</b><br>
+a) escreva 1 + K/D(s) = 0 → <b>K = −D(s)</b> (expanda D(s)!)<br>
+b) derive: dK/ds = 0<br>c) resolva (Bhaskara)<br>d) <b>fique só com a raiz que está num segmento do Passo 2</b>.</div>
+<div class="p"><b>Passo 5 — Faixa de K (Routh–Hurwitz):</b><br>
+a) Equação característica: D(s) + K = 0 → a<sub>3</sub>s³ + a<sub>2</sub>s² + a<sub>1</sub>s + K = 0<br>
+b) Tabela: <table><tr><td>s³</td><td>a3</td><td>a1</td></tr><tr><td>s²</td><td>a2</td><td>K</td></tr><tr><td>s¹</td><td>(a2·a1 − a3·K)/a2</td><td>0</td></tr><tr><td>s⁰</td><td>K</td><td></td></tr></table>
+c) Toda a 1ª coluna &gt; 0 → K &gt; 0 e a2·a1 − K &gt; 0 → <b>0 &lt; K &lt; a2·a1</b> (com a3 = 1)<br>
+d) No K crítico: equação auxiliar a2·s² + K<sub>crít</sub> = 0 → s = ±jω (onde o LGR cruza o eixo imaginário).</div>
+<div class="p"><b>Passo 6 — Esboço:</b> X nos polos → pinte os segmentos do eixo real → assíntotas tracejadas saindo de σa → do ponto de saída, dois ramos sobem/descem curvando em direção às assíntotas de 60°/300°, cruzando o eixo jω em ±jω → o ramo de 180° segue para −∞.</div>
+<div class="x"><b>Treino:</b> G(s)H(s) = K / [s(s+2)(s+4)]<br>
+1) Polos 0, −2, −4; n = 3, m = 0 → 3 ramos ao infinito.<br>2) Segmentos: (−∞, −4) e (−2, 0).<br>
+3) σa = (0−2−4)/3 = −2; θ = 60°, 180°, 300°.<br>
+4) K = −(s³ + 6s² + 8s) → dK/ds = −(3s² + 12s + 8) = 0 → s = (−12 ± √48)/6 → −0,845 ✓ e −3,155 ✗ → <b>saída em −0,845</b>.<br>
+5) s³ + 6s² + 8s + K = 0 → s¹: (48 − K)/6 → <b>0 &lt; K &lt; 48</b>; 6s² + 48 = 0 → s = <b>±j2,83</b>.</div>
+
+<h2 class="pb">TIPO 3 — Projeto de controlador PID (alocação de polos)</h2>
+<i>Enunciado típico: “planta G(s) = k/[(s+a)(s+b)], realimentação unitária. Requisitos: ts ≤ …, Mp ≤ …%, erro ≤ …. Projete C(s) = Kp + Ki/s + Kd·s.”</i>
+<div class="p"><b>Passo 1 — Diagrama de blocos:</b> R(s) → somador (+/−) → E(s) → [PID] → U(s) → [Planta] → Y(s), com retorno unitário.<br>
+Malha aberta: C·G = k(Kd s² + Kp s + Ki) / [s(s+a)(s+b)].</div>
+<div class="p"><b>Passo 2 — Justifique o método:</b> faça só o P: (s+a)(s+b) + k·Kp = 0. Se é de 2ª ordem, os polos têm parte real fixa (−(a+b)/2) → nunca cruzam o eixo jω → <b>não existe ganho crítico</b> → Ziegler–Nichols não funciona → usar <b>alocação de polos</b>.</div>
+<div class="p"><b>Passo 3 — Requisitos → ζ e ωn:</b><br>
+• Sobressinal: ζ = −ln(Mp)/√(π² + ln²(Mp)) (Mp em decimal: 8% = 0,08)<br>
+• Acomodação 2%: ζωn ≥ 4/ts<br>
+• Escolha valores com folga: ζ um pouco maior (ex. 0,7–0,8) e ωn tal que ζωn passe do mínimo.</div>
+<div class="p"><b>Passo 4 — Polos desejados:</b><br>
+dominantes: s = −ζωn ± jωn√(1−ζ²)<br>3º polo (o sistema com PID é de 3ª ordem): <b>5× a parte real</b> dos dominantes → s₃ = −5ζωn</div>
+<div class="p"><b>Passo 5 — Polinômio desejado:</b> Pd(s) = (s − s₃)(s² + 2ζωn s + ωn²). Expanda:<br>
+(s + p)(s² + Bs + C) = s³ + (p + B)s² + (C + pB)s + pC</div>
+<div class="p"><b>Passo 6 — Polinômio do sistema:</b> 1 + C·G = 0 → s(s+a)(s+b) + k(Kd s² + Kp s + Ki) = 0<br>
+= s³ + (a+b + k·Kd)s² + (ab + k·Kp)s + k·Ki</div>
+<div class="p"><b>Passo 7 — Iguale os coeficientes</b> de s², s¹ e s⁰ e isole Kd, Kp, Ki.</div>
+<div class="p"><b>Passo 8 — Malha fechada:</b> T(s) = k(Kd s² + Kp s + Ki) / Pd(s)</div>
+<div class="p"><b>Passo 9 — Erro ao degrau:</b> e<sub>ss</sub> = 1 − T(0) = 1 − k·Ki/(k·Ki) = <b>0</b> (o integral zera o erro). Conclua: “requisito atendido”.<br>
+<span class="w">Observação:</span> os zeros do PID aumentam o sobressinal real (no exercício dos slides fica ≈ 11%). Se pedirem validação, comente isso e diga que se corrige aumentando ζ ou afastando os polos.</div>
+<div class="x"><b>Treino:</b> G(s) = 2/[(s+2)(s+4)], Mp ≤ 10%, ts ≤ 2 s.<br>
+3) ζ ≥ 0,59; ζωn ≥ 2 → adoto ζ = 0,7, ωn = 4 (ζωn = 2,8 ✓).<br>
+4) Dominantes −2,8 ± j2,86; s₃ = −14.<br>
+5) Pd = (s + 14)(s² + 5,6s + 16) = s³ + 19,6s² + 94,4s + 224.<br>
+6) Sistema: s³ + (6 + 2Kd)s² + (8 + 2Kp)s + 2Ki.<br>
+7) 6 + 2Kd = 19,6 → <b>Kd = 6,8</b>; 8 + 2Kp = 94,4 → <b>Kp = 43,2</b>; 2Ki = 224 → <b>Ki = 112</b>.<br>
+8) T(s) = (13,6s² + 86,4s + 224)/(s³ + 19,6s² + 94,4s + 224). 9) e<sub>ss</sub> = 0.</div>
+
+<h2>Dicas de prova</h2>
+• Sempre escreva a fórmula antes de substituir. Contas no fim valem menos que o raciocínio.<br>
+• Confira as expansões: (s+a)(s+b) = s² + (a+b)s + ab.<br>
+• Ao classificar estabilidade, escreva o MOTIVO (“todos os polos com parte real negativa”).<br>
+• Na faixa de K, mostre a tabela de Routh, mesmo que use o atalho a2·a1 &gt; a3·a0.
+</body></html>
