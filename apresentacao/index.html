@@ -6,31 +6,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; background: #0b1220; color: #e8eef8; font-family: system-ui, Segoe UI, sans-serif; overflow: hidden; }
-  .slide { position: absolute; inset: 0; display: none; padding: 5vh 7vw; flex-direction: column; justify-content: center; gap: 2.4vh; }
-  .slide.ativo { display: flex; }
-  h1 { font-size: 6vh; line-height: 1.1; }
-  h2 { font-size: 4.6vh; color: #8fd1ff; }
-  p, li { font-size: 2.8vh; line-height: 1.45; }
-  ul { padding-left: 3vw; }
-  li { margin: .6vh 0; }
-  .sub { color: #9fb2cc; font-size: 2.6vh; }
-  code { font-family: Consolas, monospace; background: #17233a; padding: .1em .35em; border-radius: 4px; color: #ffd38a; }
-  pre { background: #111b2e; border: 1px solid #22324f; border-radius: 10px; padding: 2vh 2vw; font: 2.2vh/1.5 Consolas, monospace; color: #cfe1ff; overflow: auto; }
-  pre .c { color: #6f86a8; } pre .k { color: #ff9f7a; } pre .n { color: #ffd38a; }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; align-items: center; }
-  canvas.demo { width: 100%; height: 46vh; background: #101a2c; border-radius: 12px; border: 1px solid #22324f; }
-  .ctrl { display: flex; gap: 1vw; align-items: center; font-size: 2.3vh; flex-wrap: wrap; }
-  input[type=range] { width: 24vw; }
-  button { font: inherit; font-size: 2.2vh; padding: .6vh 1.2vw; border-radius: 8px; border: 1px solid #35507a; background: #17233a; color: #e8eef8; cursor: pointer; }
-  button.on { background: #2b5ea8; }
-  .ciclo { display: flex; gap: 1.5vw; align-items: center; justify-content: center; flex-wrap: wrap; }
-  .ciclo div { padding: 2.5vh 2vw; border-radius: 12px; background: #17233a; border: 1px solid #35507a; font-size: 2.8vh; text-align: center; min-width: 14vw; }
-  .ciclo b { display: block; color: #8fd1ff; font-size: 3.2vh; }
-  .ciclo span { font-size: 4vh; color: #557; }
-  #nav { position: fixed; bottom: 2vh; right: 2vw; color: #5d7394; font-size: 2vh; }
-  #capa { position: absolute; inset: 0; z-index: -1; }
-  .tag { display: inline-block; padding: .3vh .8vw; border-radius: 99px; background: #1d2c47; color: #8fd1ff; font-size: 2.2vh; }
+  html, body { height: 100%; color: #eef3fb; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  html { background: #070b16; }
+  body::before { content: ""; position: fixed; inset: -20%; z-index: -2;
+    background: radial-gradient(40% 40% at 20% 25%, rgba(70,140,255,.28), transparent 70%),
+                radial-gradient(35% 35% at 80% 75%, rgba(255,120,60,.22), transparent 70%),
+                radial-gradient(30% 30% at 70% 15%, rgba(140,90,255,.18), transparent 70%);
+    animation: aurora 18s ease-in-out infinite alternate; }
+  @keyframes aurora { to { transform: translate(4%, -3%) rotate(6deg) scale(1.08); } }
+  .slide { position: absolute; inset: 0; display: flex; padding: 6vh 7vw; flex-direction: column; justify-content: center; gap: 3vh;
+    opacity: 0; visibility: hidden; transform: translateY(3vh); transition: opacity .5s, transform .5s, visibility .5s; }
+  .slide.ativo { opacity: 1; visibility: visible; transform: none; }
+  h1 { font-size: 7.5vh; line-height: 1.05; font-weight: 800; letter-spacing: -.02em;
+    background: linear-gradient(90deg, #9fd8ff, #ffffff 45%, #ffb27a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h2 { font-size: 5vh; font-weight: 800; letter-spacing: -.01em;
+    background: linear-gradient(90deg, #8fd1ff, #c7a8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  p, li { font-size: 3vh; line-height: 1.5; }
+  ul { list-style: none; padding: 0; display: grid; gap: 1.6vh; }
+  li { padding: 1.6vh 1.6vw; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); backdrop-filter: blur(8px); }
+  .sub { color: #a9b8d0; font-size: 2.7vh; }
+  b { color: #fff; }
+  code { font-family: Consolas, monospace; background: rgba(255,211,138,.1); padding: .1em .4em; border-radius: 6px; color: #ffd38a; }
+  .cols { display: grid; grid-template-columns: 1fr 1.3fr; gap: 4vw; align-items: center; }
+  canvas.demo { width: 100%; height: 50vh; background: #0c1426; border-radius: 18px; border: 1px solid rgba(255,255,255,.1);
+    box-shadow: 0 2vh 6vh rgba(0,0,0,.5), 0 0 0 1px rgba(143,209,255,.05) inset; }
+  .ctrl { display: flex; gap: 1vw; align-items: center; font-size: 2.4vh; flex-wrap: wrap; margin-top: 1.5vh; color: #a9b8d0; }
+  input[type=range] { width: 24vw; accent-color: #8fd1ff; }
+  button { font: inherit; font-size: 2.2vh; padding: .8vh 1.4vw; border-radius: 99px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: #eef3fb; cursor: pointer; transition: .2s; }
+  button:hover { background: rgba(255,255,255,.12); }
+  button.on { background: linear-gradient(90deg, #3b7bff, #8a5cff); border-color: transparent; }
+  .ciclo { display: flex; gap: 1.2vw; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .ciclo div { padding: 3vh 2vw; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); text-align: center; min-width: 15vw; font-size: 2.3vh; color: #a9b8d0; }
+  .ciclo b { display: block; font-size: 3.4vh; margin-bottom: .6vh; }
+  .ciclo span { font-size: 4vh; color: #8fd1ff; opacity: .6; }
+  .ciclo .e { font-size: 5vh; display: block; margin-bottom: 1vh; }
+  .stack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; }
+  .card { padding: 3.5vh 2vw; border-radius: 20px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); position: relative; overflow: hidden; }
+  .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
+  .card .e { font-size: 6vh; }
+  .card h3 { font-size: 3.4vh; margin: 1.2vh 0 .4vh; }
+  .card .lang { display: inline-block; font-size: 2.2vh; font-weight: 700; color: var(--c); margin-bottom: 1.2vh; }
+  .card p { font-size: 2.3vh; color: #a9b8d0; line-height: 1.45; }
+  .card.foco { border-color: rgba(255,211,138,.5); box-shadow: 0 0 5vh rgba(255,211,138,.15); }
+  .fluxo { text-align: center; color: #a9b8d0; font-size: 2.5vh; }
+  .chips { display: flex; gap: .8vw; flex-wrap: wrap; }
+  .tag { display: inline-block; padding: .6vh 1.2vw; border-radius: 99px; background: rgba(143,209,255,.1); border: 1px solid rgba(143,209,255,.25); color: #9fd8ff; font-size: 2.1vh; }
+  #nav { position: fixed; bottom: 2.4vh; right: 2.4vw; color: #6d7f9c; font-size: 2vh; }
+  #prog { position: fixed; left: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #3b7bff, #8a5cff, #ff8a4c); transition: width .5s; }
+  #capa { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 </style>
 </head>
 <body>
@@ -38,23 +61,34 @@
 <!-- 1. CAPA -->
 <section class="slide ativo" id="s-capa">
   <canvas id="capa"></canvas>
-  <span class="tag">Computação Gráfica · Projeto Integrador VIII</span>
+  <div class="chips"><span class="tag">Computação Gráfica</span><span class="tag">Projeto Integrador VIII</span></div>
   <h1>Sistema de Partículas<br>guiado por temperatura</h1>
   <p class="sub">O sensor mede a temperatura e o cenário reage: neve, brasas e folhas.</p>
-  <p class="sub">Use ← → ou clique para navegar</p>
+  <div class="chips"><span class="tag">JavaScript · Canvas 2D</span><span class="tag">Python · Flask</span><span class="tag">C++ · ESP32</span></div>
 </section>
 
-<!-- 2. O QUE É UMA PARTÍCULA -->
+<!-- 2. TECNOLOGIAS -->
+<section class="slide">
+  <h2>Com o que fizemos</h2>
+  <div class="stack">
+    <div class="card" style="--c:#4fc3f7"><div class="e">🌡️</div><h3>Sensor</h3><span class="lang">C++ (Arduino)</span><p>ESP32 + DS18B20 lê a temperatura</p></div>
+    <div class="card" style="--c:#7ee08a"><div class="e">🐍</div><h3>Servidor</h3><span class="lang">Python + Flask</span><p>Entrega a leitura em <code>/api/temp</code></p></div>
+    <div class="card foco" style="--c:#ffd38a"><div class="e">✨</div><h3>Partículas</h3><span class="lang">JavaScript + Canvas 2D</span><p>HTML/CSS na página; desenho feito à mão, sem bibliotecas</p></div>
+  </div>
+  <p class="fluxo">Sensor → API a cada 2 s → <b>cenário animado a 60 quadros por segundo</b></p>
+</section>
+
+<!-- 3. O QUE É UMA PARTÍCULA -->
 <section class="slide">
   <h2>Partícula = objeto simples</h2>
   <p><code>{ x, y, velocidade, tamanho, z }</code> — z = profundidade (perto: maior, mais rápida)</p>
   <div class="ciclo">
-    <div><b>Criar</b></div><span>→</span>
-    <div><b>Mover</b></div><span>→</span>
-    <div><b>Desenhar</b></div><span>→</span>
-    <div><b>Reciclar</b></div>
+    <div><span class="e">✳️</span><b>Criar</b>posição aleatória</div><span>→</span>
+    <div><span class="e">➡️</span><b>Mover</b>x, y += velocidade</div><span>→</span>
+    <div><span class="e">🎨</span><b>Desenhar</b>círculo no canvas</div><span>→</span>
+    <div><span class="e">♻️</span><b>Reciclar</b>saiu? volta ao início</div>
   </div>
-  <p class="sub" style="text-align:center">Repetido 60× por segundo. A temperatura só decide <b>quantas</b> aparecem.</p>
+  <p class="sub" style="text-align:center">Repetido 60× por segundo. A temperatura decide <b>quantas</b> aparecem e <b>quão rápido</b> se movem.</p>
 </section>
 
 <!-- 6. NEVE -->
@@ -102,10 +136,10 @@
 <!-- 12. FIM -->
 <section class="slide">
   <h1>Obrigado!</h1>
-    <p class="sub">Perguntas?</p>
+  <p class="sub" style="font-size:3.4vh">Perguntas?</p>
 </section>
 
-<div id="nav"></div>
+<div id="nav"></div><div id="prog"></div>
 
 <script>
 /* ---------- navegação ---------- */
@@ -115,6 +149,7 @@ function ir(n) {
   atual = Math.max(0, Math.min(slides.length - 1, n));
   slides.forEach((s, i) => s.classList.toggle("ativo", i === atual));
   document.getElementById("nav").textContent = `${atual + 1} / ${slides.length}`;
+  document.getElementById("prog").style.width = `${(atual + 1) / slides.length * 100}%`;
   ajustar();
 }
 addEventListener("keydown", e => {
@@ -140,7 +175,7 @@ function demo(id, iniciar, passo) {
 }
 function ajustar() {
   demos.forEach(d => {
-    if (!d.c.offsetParent && d.c.id !== "capa") return;
+    if (!d.c.closest(".slide").classList.contains("ativo")) return;
     const W = d.c.clientWidth || innerWidth, H = d.c.clientHeight || innerHeight;
     if (W !== d.W || H !== d.H) { d.W = d.c.width = W; d.H = d.c.height = H; d.iniciar(); }
   });
@@ -231,7 +266,7 @@ let ultimo = null;
 function quadro(agora) {
   const dt = ultimo === null ? 1 : Math.min(3, (agora - ultimo) / (1000 / 60));
   ultimo = agora;
-  demos.forEach(d => { if (d.c.offsetParent || (d.c.id === "capa" && atual === 0)) d.passo(d, dt); });
+  demos.forEach(d => { if (d.c.closest(".slide").classList.contains("ativo")) d.passo(d, dt); });
   requestAnimationFrame(quadro);
 }
 ir(0);
