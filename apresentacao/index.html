@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sistema de Partículas — Computação Gráfica</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #0b1220; color: #e8eef8; font-family: system-ui, Segoe UI, sans-serif; overflow: hidden; }
+  .slide { position: absolute; inset: 0; display: none; padding: 5vh 7vw; flex-direction: column; justify-content: center; gap: 2.4vh; }
+  .slide.ativo { display: flex; }
+  h1 { font-size: 6vh; line-height: 1.1; }
+  h2 { font-size: 4.6vh; color: #8fd1ff; }
+  p, li { font-size: 2.8vh; line-height: 1.45; }
+  ul { padding-left: 3vw; }
+  li { margin: .6vh 0; }
+  .sub { color: #9fb2cc; font-size: 2.6vh; }
+  code { font-family: Consolas, monospace; background: #17233a; padding: .1em .35em; border-radius: 4px; color: #ffd38a; }
+  pre { background: #111b2e; border: 1px solid #22324f; border-radius: 10px; padding: 2vh 2vw; font: 2.2vh/1.5 Consolas, monospace; color: #cfe1ff; overflow: auto; }
+  pre .c { color: #6f86a8; } pre .k { color: #ff9f7a; } pre .n { color: #ffd38a; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; align-items: center; }
+  canvas.demo { width: 100%; height: 46vh; background: #101a2c; border-radius: 12px; border: 1px solid #22324f; }
+  .ctrl { display: flex; gap: 1vw; align-items: center; font-size: 2.3vh; flex-wrap: wrap; }
+  input[type=range] { width: 24vw; }
+  button { font: inherit; font-size: 2.2vh; padding: .6vh 1.2vw; border-radius: 8px; border: 1px solid #35507a; background: #17233a; color: #e8eef8; cursor: pointer; }
+  button.on { background: #2b5ea8; }
+  .ciclo { display: flex; gap: 1.5vw; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .ciclo div { padding: 2.5vh 2vw; border-radius: 12px; background: #17233a; border: 1px solid #35507a; font-size: 2.8vh; text-align: center; min-width: 14vw; }
+  .ciclo b { display: block; color: #8fd1ff; font-size: 3.2vh; }
+  .ciclo span { font-size: 4vh; color: #557; }
+  #nav { position: fixed; bottom: 2vh; right: 2vw; color: #5d7394; font-size: 2vh; }
+  #capa { position: absolute; inset: 0; z-index: -1; }
+  .tag { display: inline-block; padding: .3vh .8vw; border-radius: 99px; background: #1d2c47; color: #8fd1ff; font-size: 2.2vh; }
+</style>
+</head>
+<body>
+
+<!-- 1. CAPA -->
+<section class="slide ativo" id="s-capa">
+  <canvas id="capa"></canvas>
+  <span class="tag">Computação Gráfica · Projeto Integrador VIII</span>
+  <h1>Sistema de Partículas<br>guiado por temperatura</h1>
+  <p class="sub">ESP32 + DS18B20 → Flask → Canvas 2D: neve, brasas e folhas reagindo ao sensor em tempo real</p>
+  <p class="sub">Use ← → ou clique para navegar</p>
+</section>
+
+<!-- 2. CONTEXTO -->
+<section class="slide">
+  <h2>O projeto em uma frase</h2>
+  <p>O sensor mede a temperatura e o <b>cenário inteiro</b> responde a ela:</p>
+  <ul>
+    <li>❄️ <b>Frio</b> — céu azul-gelo, <b>neve</b> caindo, geada nas bordas</li>
+    <li>🔥 <b>Calor</b> — céu alaranjado, sol crescendo, <b>brasas</b> subindo, ar tremendo</li>
+    <li>🍃 <b>Ameno</b> — céu calmo e <b>folhas</b> levadas pelo vento</li>
+  </ul>
+  <p class="sub">Tudo desenhado à mão com a API <code>CanvasRenderingContext2D</code> — sem bibliotecas gráficas.</p>
+</section>
+
+<!-- 3. O QUE É UMA PARTÍCULA -->
+<section class="slide">
+  <h2>O que é uma partícula?</h2>
+  <div class="cols">
+    <div>
+      <p>Só um objeto com <b>estado</b>. Nenhuma geometria complexa — o efeito vem da <b>quantidade</b> e do <b>movimento</b>.</p>
+      <ul>
+        <li><code>x, y</code> posição em pixels</li>
+        <li><code>v</code> velocidade</li>
+        <li><code>t</code> tamanho (raio)</li>
+        <li><code>f</code> fase da oscilação (seno)</li>
+        <li><code>z</code> profundidade: 0 = longe, 1 = perto</li>
+      </ul>
+    </div>
+<pre><span class="k">function</span> <span class="n">novaNeve</span>(topo) {
+  <span class="k">const</span> z = r();
+  <span class="k">return</span> {
+    x: r() * (W + 200) - 200,
+    y: topo ? -10 : r() * H,
+    z,
+    v: .5 + z * 1.9, <span class="c">// perto = mais rápido</span>
+    t: 1 + z * 3.5,  <span class="c">// perto = maior</span>
+    f: r() * 6.3,    <span class="c">// fase 0..2π</span>
+  };
+}</pre>
+  </div>
+</section>
+
+<!-- 4. CICLO DE VIDA -->
+<section class="slide">
+  <h2>Ciclo de vida (a cada quadro)</h2>
+  <div class="ciclo">
+    <div><b>1. Criar</b>posição aleatória</div><span>→</span>
+    <div><b>2. Atualizar</b>x += vx·dt<br>y += vy·dt</div><span>→</span>
+    <div><b>3. Desenhar</b>arc() / ellipse()</div><span>→</span>
+    <div><b>4. Reciclar</b>saiu da tela?<br>renasce</div>
+  </div>
+  <p class="sub" style="text-align:center">Listas de tamanho fixo (260 flocos, 160 brasas, 14 folhas): objetos são <b>reaproveitados</b>, não criados/destruídos — sem pressão no garbage collector.</p>
+</section>
+
+<!-- 5. DEMO PARALAXE -->
+<section class="slide">
+  <h2>Profundidade com um único número: <code>z</code></h2>
+  <div class="cols">
+    <div>
+      <p>Paralaxe barato: quanto maior o <code>z</code>…</p>
+      <ul>
+        <li>maior o raio</li>
+        <li>mais rápida</li>
+        <li>mais opaca</li>
+      </ul>
+      <p class="sub">É o que o olho espera de objetos próximos — um “3D” sem matriz de projeção.</p>
+      <div class="ctrl"><button id="bz">Colorir por z</button></div>
+    </div>
+    <canvas class="demo" id="dz"></canvas>
+  </div>
+</section>
+
+<!-- 6. NEVE -->
+<section class="slide">
+  <h2>Neve: queda + seno + vento</h2>
+  <div class="cols">
+<pre>p.f += .02 * dt;
+p.y += p.v * vento * dt;           <span class="c">// cai</span>
+p.x += (Math.sin(p.f) * .8          <span class="c">// balança</span>
+      + frio * 1.5 * (.5 + p.z)) * dt; <span class="c">// vento</span>
+
+<span class="k">if</span> (p.y > H + 10 || p.x > W + 10)
+  neve[i] = novaNeve(<span class="k">true</span>);   <span class="c">// recicla</span>
+
+fx.fillStyle = `rgba(255,255,255,${.45 + p.z*.5})`;
+fx.arc(p.x, p.y, p.t, 0, 7);</pre>
+    <div>
+      <canvas class="demo" id="dn"></canvas>
+      <div class="ctrl">frio <input type="range" id="rn" min="0" max="1" step=".01" value=".7"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. BRASAS -->
+<section class="slide">
+  <h2>Brasas: mistura aditiva (<code>"lighter"</code>)</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>Sobem: <code>y -= v · (1 + calor)</code></li>
+        <li>Duas camadas: <b>halo</b> (3× raio, α baixo) + <b>núcleo</b></li>
+        <li><code>globalCompositeOperation = "lighter"</code>: cores sobrepostas <b>somam</b> → brilho</li>
+        <li>Muito mais leve que <code>shadowBlur</code></li>
+        <li>Cintilar: <code>.5 + .5·sin(3f)</code>; apagam perto do topo</li>
+      </ul>
+      <div class="ctrl">
+        calor <input type="range" id="rb" min="0" max="1" step=".01" value=".8">
+        <button id="badd" class="on">lighter</button>
+      </div>
+    </div>
+    <canvas class="demo" id="db"></canvas>
+  </div>
+</section>
+
+<!-- 8. TEMPERATURA -> PARTÍCULAS -->
+<section class="slide">
+  <h2>Como a temperatura controla tudo</h2>
+<pre><span class="c">// 2 números entre 0 e 1 controlam o cenário inteiro</span>
+frio  = clamp((cfg.frio - t) / (cfg.frio - (cfg.min - 6)));
+calor = clamp((t - cfg.calor) / ((cfg.max + 8) - cfg.calor));
+
+qtdNeve   = Math.round(TOTAL_NEVE   * frio);
+qtdBrasa  = Math.round(TOTAL_BRASAS * calor);
+alphaFolha = 1 - Math.max(frio, calor);</pre>
+  <p>Todas as partículas <b>continuam se movendo</b>; só as primeiras <code>qtd</code> são desenhadas. Assim nenhuma “congela” e reaparece fora do lugar.</p>
+</section>
+
+<!-- 9. TRANSIÇÃO + DT -->
+<section class="slide">
+  <h2>Transição suave e independente de FPS</h2>
+  <div class="cols">
+<pre><span class="c">// quadros de 60 Hz desde o último</span>
+dt = Math.min(3, (agora - ultimoT) / (1000/60));
+
+<span class="c">// suavização exponencial</span>
+<span class="k">const</span> suave = k => 1 - Math.pow(1 - k, dt);
+frio  += (alvoFrio  - frio)  * suave(.02);
+calor += (alvoCalor - calor) * suave(.02);</pre>
+    <ul>
+      <li>O sensor atualiza a cada 2 s, mas o cenário <b>desliza</b> até o alvo</li>
+      <li><code>1-(1-k)^dt</code>: mesmo resultado a 60, 120 ou 144 Hz</li>
+      <li><code>min(3, …)</code> evita saltos quando a aba volta do 2º plano</li>
+      <li><code>requestAnimationFrame</code> sincroniza com o monitor</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 10. DEMO COMPLETA -->
+<section class="slide">
+  <h2>Tudo junto — arraste a temperatura</h2>
+  <canvas class="demo" id="dt" style="height:58vh"></canvas>
+  <div class="ctrl">−4 °C <input type="range" id="rt" min="-4" max="40" step=".5" value="18" style="width:50vw"> 40 °C &nbsp; <b id="lt">18 °C</b></div>
+</section>
+
+<!-- 11. CAMADAS -->
+<section class="slide">
+  <h2>Organização em camadas</h2>
+  <ul>
+    <li><b>Canvas de fundo</b> (<code>cx</code>): céu em degradê, sol, nuvens, montanhas — recebe o filtro SVG de “ar tremendo”</li>
+    <li><b>Canvas da frente</b> (<code>fx</code>): partículas, personagem, geada/vermelho nas bordas — <b>sem</b> o filtro, para ficar nítido</li>
+    <li>Cores interpoladas com <code>mix(a, b, t)</code> entre 3 paletas (frio, normal, quente)</li>
+    <li>Redimensionar a janela reescala <code>x, y</code> das partículas proporcionalmente</li>
+  </ul>
+</section>
+
+<!-- 12. FIM -->
+<section class="slide">
+  <h1>Obrigado!</h1>
+  <p class="sub">Partícula = estado simples × muitas instâncias × regras de movimento.<br>A temperatura só muda <b>quantas</b> e <b>quão rápido</b>.</p>
+  <p class="sub">Perguntas?</p>
+</section>
+
+<div id="nav"></div>
+
+<script>
+/* ---------- navegação ---------- */
+const slides = [...document.querySelectorAll(".slide")];
+let atual = 0;
+function ir(n) {
+  atual = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, i) => s.classList.toggle("ativo", i === atual));
+  document.getElementById("nav").textContent = `${atual + 1} / ${slides.length}`;
+  ajustar();
+}
+addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) ir(atual + 1);
+  if (["ArrowLeft", "PageUp"].includes(e.key)) ir(atual - 1);
+});
+addEventListener("click", e => {
+  if (e.target.closest("input,button")) return;
+  ir(e.clientX > innerWidth / 3 ? atual + 1 : atual - 1);
+});
+
+/* ---------- utilitários (iguais ao script) ---------- */
+const r = Math.random, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
+
+/* Cada demo: { canvas, ctx, W, H, passo(dt) } */
+const demos = [];
+function demo(id, iniciar, passo) {
+  const c = document.getElementById(id);
+  const d = { c, x: c.getContext("2d"), W: 1, H: 1, passo };
+  d.iniciar = () => iniciar(d);
+  demos.push(d);
+  return d;
+}
+function ajustar() {
+  demos.forEach(d => {
+    if (!d.c.offsetParent && d.c.id !== "capa") return;
+    const W = d.c.clientWidth || innerWidth, H = d.c.clientHeight || innerHeight;
+    if (W !== d.W || H !== d.H) { d.W = d.c.width = W; d.H = d.c.height = H; d.iniciar(); }
+  });
+}
+addEventListener("resize", ajustar);
+
+/* fábricas (mesma lógica do script) */
+const neveP  = (d, topo) => { const z = r(); return { x: r() * (d.W + 200) - 200, y: topo ? -10 : r() * d.H, z, v: .5 + z * 1.9, t: 1 + z * 3.5, f: r() * 6.3 }; };
+const brasaP = (d, base) => { const z = r(); return { x: r() * d.W, y: base ? d.H + 10 : r() * d.H, z, v: .8 + z * 2.5, t: 1 + z * 2.5, f: r() * 6.3 }; };
+const folhaP = (d) => ({ x: -20, y: r() * d.H * .8, v: 1 + r() * 2, f: r() * 6.3, g: r() * 6.3 });
+
+function passoNeve(d, L, frio, dt, corZ) {
+  const qtd = Math.round(L.length * frio), vento = 1 + frio * 2.5, x = d.x;
+  for (let i = 0; i < L.length; i++) {
+    const p = L[i];
+    p.f += .02 * dt; p.y += p.v * vento * dt;
+    p.x += (Math.sin(p.f) * .8 + frio * 1.5 * (.5 + p.z)) * dt;
+    if (p.y > d.H + 10 || p.x > d.W + 10) { L[i] = neveP(d, true); continue; }
+    if (i >= qtd) continue;
+    x.fillStyle = corZ ? `hsla(${200 - p.z * 200},90%,65%,${.45 + p.z * .5})` : `rgba(255,255,255,${.45 + p.z * .5})`;
+    x.beginPath(); x.arc(p.x, p.y, p.t, 0, 7); x.fill();
+  }
+}
+function passoBrasas(d, L, calor, dt, aditivo = true) {
+  const qtd = Math.round(L.length * calor), x = d.x;
+  x.save(); if (aditivo) x.globalCompositeOperation = "lighter";
+  for (let i = 0; i < L.length; i++) {
+    const p = L[i];
+    p.f += .08 * dt; p.y -= p.v * (1 + calor) * dt; p.x += Math.sin(p.f) * 1.1 * dt;
+    if (p.y < -10) { L[i] = brasaP(d, true); continue; }
+    if (i >= qtd) continue;
+    const pisca = .5 + .5 * Math.sin(p.f * 3), some = clamp(p.y / (d.H * .35));
+    x.fillStyle = `rgba(255,${Math.round(90 + 60 * pisca)},30,${.18 * some})`;
+    x.beginPath(); x.arc(p.x, p.y, p.t * 3, 0, 7); x.fill();
+    x.fillStyle = `rgba(255,${Math.round(120 + 90 * pisca)},50,${(.4 + .6 * pisca) * some})`;
+    x.beginPath(); x.arc(p.x, p.y, p.t, 0, 7); x.fill();
+  }
+  x.restore();
+}
+function passoFolhas(d, L, alpha, dt) {
+  const x = d.x;
+  L.forEach((p, i) => {
+    p.f += .03 * dt; p.g += .05 * dt; p.x += p.v * dt; p.y += Math.sin(p.f) * 1.2 * dt;
+    if (p.x > d.W + 20) L[i] = folhaP(d);
+    x.save(); x.globalAlpha = alpha * .8; x.translate(p.x, p.y); x.rotate(p.g);
+    x.fillStyle = "#8fd18a"; x.beginPath(); x.ellipse(0, 0, 9, 4, 0, 0, 7); x.fill(); x.restore();
+  });
+}
+const encher = (n, f) => [...Array(n)].map(f);
+
+/* ---------- demos ---------- */
+demo("capa", d => { d.n = encher(180, () => neveP(d, false)); d.b = encher(120, () => brasaP(d, false)); },
+  (d, dt) => { d.x.clearRect(0, 0, d.W, d.H); passoNeve(d, d.n, .5, dt); passoBrasas(d, d.b, .5, dt); });
+
+let corZ = false;
+document.getElementById("bz").onclick = e => { corZ = !corZ; e.target.classList.toggle("on", corZ); };
+demo("dz", d => { d.n = encher(200, () => neveP(d, false)); },
+  (d, dt) => { d.x.clearRect(0, 0, d.W, d.H); passoNeve(d, d.n, .35, dt, corZ); });
+
+demo("dn", d => { d.n = encher(260, () => neveP(d, false)); },
+  (d, dt) => { d.x.clearRect(0, 0, d.W, d.H); passoNeve(d, d.n, +document.getElementById("rn").value, dt); });
+
+let aditivo = true;
+document.getElementById("badd").onclick = e => { aditivo = !aditivo; e.target.classList.toggle("on", aditivo); e.target.textContent = aditivo ? "lighter" : "source-over"; };
+demo("db", d => { d.b = encher(160, () => brasaP(d, false)); },
+  (d, dt) => { d.x.fillStyle = "#1a0f14"; d.x.fillRect(0, 0, d.W, d.H); passoBrasas(d, d.b, +document.getElementById("rb").value, dt, aditivo); });
+
+/* demo completa: mesma função intensidades() e transição suave */
+const cfg = { min: 2, max: 30, frio: 12, calor: 24 };
+let F = 0, Q = 0;
+const CEU = { frio: [[18,40,74],[120,170,215],[225,240,255]], normal: [[22,60,110],[70,140,190],[150,210,200]], quente: [[90,20,30],[220,90,40],[255,190,90]] };
+const corCeu = i => CEU.normal[i].map((v, k) => Math.round(mix(mix(v, CEU.frio[i][k], F), CEU.quente[i][k], Q)));
+demo("dt", d => { d.n = encher(260, () => neveP(d, false)); d.b = encher(160, () => brasaP(d, false)); d.f = encher(14, () => { const p = folhaP(d); p.x = r() * d.W; return p; }); },
+  (d, dt) => {
+    const t = +document.getElementById("rt").value;
+    document.getElementById("lt").textContent = t + " °C";
+    const aF = clamp((cfg.frio - t) / (cfg.frio - (cfg.min - 6))), aQ = clamp((t - cfg.calor) / ((cfg.max + 8) - cfg.calor));
+    const s = 1 - Math.pow(1 - .02, dt);
+    F += (aF - F) * s; Q += (aQ - Q) * s;
+    const g = d.x.createLinearGradient(0, 0, 0, d.H);
+    [0, .6, 1].forEach((o, i) => g.addColorStop(o, `rgb(${corCeu(i)})`));
+    d.x.fillStyle = g; d.x.fillRect(0, 0, d.W, d.H);
+    passoFolhas(d, d.f, 1 - Math.max(F, Q), dt);
+    passoNeve(d, d.n, F, dt);
+    passoBrasas(d, d.b, Q, dt);
+  });
+
+/* ---------- laço ---------- */
+let ultimo = null;
+function quadro(agora) {
+  const dt = ultimo === null ? 1 : Math.min(3, (agora - ultimo) / (1000 / 60));
+  ultimo = agora;
+  demos.forEach(d => { if (d.c.offsetParent || (d.c.id === "capa" && atual === 0)) d.passo(d, dt); });
+  requestAnimationFrame(quadro);
+}
+ir(0);
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
