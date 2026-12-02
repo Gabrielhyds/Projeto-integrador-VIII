@@ -53,6 +53,7 @@
   .tag { display: inline-block; padding: .6vh 1.2vw; border-radius: 99px; background: rgba(143,209,255,.1); border: 1px solid rgba(143,209,255,.25); color: #9fd8ff; font-size: 2.1vh; }
   #nav { position: fixed; bottom: 2.4vh; right: 2.4vw; color: #6d7f9c; font-size: 2vh; }
   #prog { position: fixed; left: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #3b7bff, #8a5cff, #ff8a4c); transition: width .5s; }
+  #real { width: 100%; height: 64vh; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: #0c1426; box-shadow: 0 2vh 6vh rgba(0,0,0,.5); }
   #capa { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 </style>
 </head>
@@ -126,11 +127,11 @@
   </div>
 </section>
 
-<!-- 10. DEMO COMPLETA -->
-<section class="slide">
-  <h2>Tudo junto — arraste a temperatura</h2>
-  <canvas class="demo" id="dt" style="height:58vh"></canvas>
-  <div class="ctrl">−4 °C <input type="range" id="rt" min="-4" max="40" step=".5" value="18" style="width:50vw"> 40 °C &nbsp; <b id="lt">18 °C</b></div>
+<!-- 6. PROJETO REAL -->
+<section class="slide" id="s-real">
+  <h2>O projeto de verdade</h2>
+  <iframe id="real" title="Painel do projeto"></iframe>
+  <p class="sub" id="real-info">Carregando…</p>
 </section>
 
 <!-- 12. FIM -->
@@ -151,13 +152,14 @@ function ir(n) {
   document.getElementById("nav").textContent = `${atual + 1} / ${slides.length}`;
   document.getElementById("prog").style.width = `${(atual + 1) / slides.length * 100}%`;
   ajustar();
+  if (slides[atual].id === "s-real") carregarReal();
 }
 addEventListener("keydown", e => {
   if (["ArrowRight", "PageDown", " "].includes(e.key)) ir(atual + 1);
   if (["ArrowLeft", "PageUp"].includes(e.key)) ir(atual - 1);
 });
 addEventListener("click", e => {
-  if (e.target.closest("input,button")) return;
+  if (e.target.closest("input,button,iframe")) return;
   ir(e.clientX > innerWidth / 3 ? atual + 1 : atual - 1);
 });
 
@@ -241,26 +243,25 @@ document.getElementById("badd").onclick = e => { aditivo = !aditivo; e.target.cl
 demo("db", d => { d.b = encher(160, () => brasaP(d, false)); },
   (d, dt) => { d.x.fillStyle = "#1a0f14"; d.x.fillRect(0, 0, d.W, d.H); passoBrasas(d, d.b, +document.getElementById("rb").value, dt, aditivo); });
 
-/* demo completa: mesma função intensidades() e transição suave */
-const cfg = { min: 2, max: 30, frio: 12, calor: 24 };
-let F = 0, Q = 0;
-const CEU = { frio: [[18,40,74],[120,170,215],[225,240,255]], normal: [[22,60,110],[70,140,190],[150,210,200]], quente: [[90,20,30],[220,90,40],[255,190,90]] };
-const corCeu = i => CEU.normal[i].map((v, k) => Math.round(mix(mix(v, CEU.frio[i][k], F), CEU.quente[i][k], Q)));
-demo("dt", d => { d.n = encher(260, () => neveP(d, false)); d.b = encher(160, () => brasaP(d, false)); d.f = encher(14, () => { const p = folhaP(d); p.x = r() * d.W; return p; }); },
-  (d, dt) => {
-    const t = +document.getElementById("rt").value;
-    document.getElementById("lt").textContent = t + " °C";
-    const aF = clamp((cfg.frio - t) / (cfg.frio - (cfg.min - 6))), aQ = clamp((t - cfg.calor) / ((cfg.max + 8) - cfg.calor));
-    const s = 1 - Math.pow(1 - .02, dt);
-    F += (aF - F) * s; Q += (aQ - Q) * s;
-    const g = d.x.createLinearGradient(0, 0, 0, d.H);
-    [0, .6, 1].forEach((o, i) => g.addColorStop(o, `rgb(${corCeu(i)})`));
-    d.x.fillStyle = g; d.x.fillRect(0, 0, d.W, d.H);
-    passoFolhas(d, d.f, 1 - Math.max(F, Q), dt);
-    passoNeve(d, d.n, F, dt);
-    passoBrasas(d, d.b, Q, dt);
-  });
 
+
+/* ---------- projeto real: servidor ao vivo ou cópia simulada ---------- */
+let realCarregado = false;
+async function carregarReal() {
+  if (realCarregado) return;
+  realCarregado = true;
+  const iframe = document.getElementById("real"), info = document.getElementById("real-info");
+  try {
+    const ctrl = new AbortController();
+    setTimeout(() => ctrl.abort(), 1500);
+    await fetch("http://localhost:5000/api/temp", { mode: "no-cors", signal: ctrl.signal });
+    iframe.src = "http://localhost:5000";
+    info.textContent = "Ao vivo: servidor Flask + sensor (localhost:5000)";
+  } catch (e) {
+    iframe.src = "projeto.html";
+    info.textContent = "Modo simulado (servidor desligado) — use os botões do painel para forçar frio ou calor";
+  }
+}
 /* ---------- laço ---------- */
 let ultimo = null;
 function quadro(agora) {
