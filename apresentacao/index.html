@@ -130,8 +130,8 @@
 <!-- 6. PROJETO REAL -->
 <section class="slide" id="s-real">
   <h2>O projeto de verdade</h2>
-  <iframe id="real" title="Painel do projeto"></iframe>
-  <p class="sub" id="real-info">Carregando…</p>
+  <iframe id="real" title="Painel do projeto" src="projeto.html"></iframe>
+  <p class="sub">Clique em <b>Esfriar</b> ou <b>Esquentar</b> no painel</p>
 </section>
 
 <!-- 12. FIM -->
@@ -152,7 +152,6 @@ function ir(n) {
   document.getElementById("nav").textContent = `${atual + 1} / ${slides.length}`;
   document.getElementById("prog").style.width = `${(atual + 1) / slides.length * 100}%`;
   ajustar();
-  if (slides[atual].id === "s-real") carregarReal();
 }
 addEventListener("keydown", e => {
   if (["ArrowRight", "PageDown", " "].includes(e.key)) ir(atual + 1);
@@ -245,23 +244,6 @@ demo("db", d => { d.b = encher(160, () => brasaP(d, false)); },
 
 
 
-/* ---------- projeto real: servidor ao vivo ou cópia simulada ---------- */
-let realCarregado = false;
-async function carregarReal() {
-  if (realCarregado) return;
-  realCarregado = true;
-  const iframe = document.getElementById("real"), info = document.getElementById("real-info");
-  try {
-    const ctrl = new AbortController();
-    setTimeout(() => ctrl.abort(), 1500);
-    await fetch("http://localhost:5000/api/temp", { mode: "no-cors", signal: ctrl.signal });
-    iframe.src = "http://localhost:5000";
-    info.textContent = "Ao vivo: servidor Flask + sensor (localhost:5000)";
-  } catch (e) {
-    iframe.src = "projeto.html";
-    info.textContent = "Modo simulado (servidor desligado) — use os botões do painel para forçar frio ou calor";
-  }
-}
 /* ---------- laço ---------- */
 let ultimo = null;
 function quadro(agora) {
