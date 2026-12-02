@@ -40,112 +40,48 @@
   <canvas id="capa"></canvas>
   <span class="tag">Computação Gráfica · Projeto Integrador VIII</span>
   <h1>Sistema de Partículas<br>guiado por temperatura</h1>
-  <p class="sub">ESP32 + DS18B20 → Flask → Canvas 2D: neve, brasas e folhas reagindo ao sensor em tempo real</p>
+  <p class="sub">O sensor mede a temperatura e o cenário reage: neve, brasas e folhas.</p>
   <p class="sub">Use ← → ou clique para navegar</p>
 </section>
 
-<!-- 2. CONTEXTO -->
+<!-- 2. O QUE É UMA PARTÍCULA -->
 <section class="slide">
-  <h2>O projeto em uma frase</h2>
-  <p>O sensor mede a temperatura e o <b>cenário inteiro</b> responde a ela:</p>
-  <ul>
-    <li>❄️ <b>Frio</b> — céu azul-gelo, <b>neve</b> caindo, geada nas bordas</li>
-    <li>🔥 <b>Calor</b> — céu alaranjado, sol crescendo, <b>brasas</b> subindo, ar tremendo</li>
-    <li>🍃 <b>Ameno</b> — céu calmo e <b>folhas</b> levadas pelo vento</li>
-  </ul>
-  <p class="sub">Tudo desenhado à mão com a API <code>CanvasRenderingContext2D</code> — sem bibliotecas gráficas.</p>
-</section>
-
-<!-- 3. O QUE É UMA PARTÍCULA -->
-<section class="slide">
-  <h2>O que é uma partícula?</h2>
-  <div class="cols">
-    <div>
-      <p>Só um objeto com <b>estado</b>. Nenhuma geometria complexa — o efeito vem da <b>quantidade</b> e do <b>movimento</b>.</p>
-      <ul>
-        <li><code>x, y</code> posição em pixels</li>
-        <li><code>v</code> velocidade</li>
-        <li><code>t</code> tamanho (raio)</li>
-        <li><code>f</code> fase da oscilação (seno)</li>
-        <li><code>z</code> profundidade: 0 = longe, 1 = perto</li>
-      </ul>
-    </div>
-<pre><span class="k">function</span> <span class="n">novaNeve</span>(topo) {
-  <span class="k">const</span> z = r();
-  <span class="k">return</span> {
-    x: r() * (W + 200) - 200,
-    y: topo ? -10 : r() * H,
-    z,
-    v: .5 + z * 1.9, <span class="c">// perto = mais rápido</span>
-    t: 1 + z * 3.5,  <span class="c">// perto = maior</span>
-    f: r() * 6.3,    <span class="c">// fase 0..2π</span>
-  };
-}</pre>
-  </div>
-</section>
-
-<!-- 4. CICLO DE VIDA -->
-<section class="slide">
-  <h2>Ciclo de vida (a cada quadro)</h2>
+  <h2>Partícula = objeto simples</h2>
+  <p><code>{ x, y, velocidade, tamanho, z }</code> — z = profundidade (perto: maior, mais rápida)</p>
   <div class="ciclo">
-    <div><b>1. Criar</b>posição aleatória</div><span>→</span>
-    <div><b>2. Atualizar</b>x += vx·dt<br>y += vy·dt</div><span>→</span>
-    <div><b>3. Desenhar</b>arc() / ellipse()</div><span>→</span>
-    <div><b>4. Reciclar</b>saiu da tela?<br>renasce</div>
+    <div><b>Criar</b></div><span>→</span>
+    <div><b>Mover</b></div><span>→</span>
+    <div><b>Desenhar</b></div><span>→</span>
+    <div><b>Reciclar</b></div>
   </div>
-  <p class="sub" style="text-align:center">Listas de tamanho fixo (260 flocos, 160 brasas, 14 folhas): objetos são <b>reaproveitados</b>, não criados/destruídos — sem pressão no garbage collector.</p>
-</section>
-
-<!-- 5. DEMO PARALAXE -->
-<section class="slide">
-  <h2>Profundidade com um único número: <code>z</code></h2>
-  <div class="cols">
-    <div>
-      <p>Paralaxe barato: quanto maior o <code>z</code>…</p>
-      <ul>
-        <li>maior o raio</li>
-        <li>mais rápida</li>
-        <li>mais opaca</li>
-      </ul>
-      <p class="sub">É o que o olho espera de objetos próximos — um “3D” sem matriz de projeção.</p>
-      <div class="ctrl"><button id="bz">Colorir por z</button></div>
-    </div>
-    <canvas class="demo" id="dz"></canvas>
-  </div>
+  <p class="sub" style="text-align:center">Repetido 60× por segundo. A temperatura só decide <b>quantas</b> aparecem.</p>
 </section>
 
 <!-- 6. NEVE -->
 <section class="slide">
-  <h2>Neve: queda + seno + vento</h2>
+  <h2>Neve</h2>
   <div class="cols">
-<pre>p.f += .02 * dt;
-p.y += p.v * vento * dt;           <span class="c">// cai</span>
-p.x += (Math.sin(p.f) * .8          <span class="c">// balança</span>
-      + frio * 1.5 * (.5 + p.z)) * dt; <span class="c">// vento</span>
-
-<span class="k">if</span> (p.y > H + 10 || p.x > W + 10)
-  neve[i] = novaNeve(<span class="k">true</span>);   <span class="c">// recicla</span>
-
-fx.fillStyle = `rgba(255,255,255,${.45 + p.z*.5})`;
-fx.arc(p.x, p.y, p.t, 0, 7);</pre>
+    <ul>
+      <li>Cai + balança (seno)</li>
+      <li>Mais frio → mais neve e vento</li>
+      <li>Perto = maior e mais rápida</li>
+    </ul>
     <div>
       <canvas class="demo" id="dn"></canvas>
-      <div class="ctrl">frio <input type="range" id="rn" min="0" max="1" step=".01" value=".7"></div>
+      <div class="ctrl">frio <input type="range" id="rn" min="0" max="1" step=".01" value=".7"> <button id="bz">Colorir por z</button></div>
     </div>
   </div>
 </section>
 
 <!-- 7. BRASAS -->
 <section class="slide">
-  <h2>Brasas: mistura aditiva (<code>"lighter"</code>)</h2>
+  <h2>Brasas</h2>
   <div class="cols">
     <div>
       <ul>
-        <li>Sobem: <code>y -= v · (1 + calor)</code></li>
-        <li>Duas camadas: <b>halo</b> (3× raio, α baixo) + <b>núcleo</b></li>
-        <li><code>globalCompositeOperation = "lighter"</code>: cores sobrepostas <b>somam</b> → brilho</li>
-        <li>Muito mais leve que <code>shadowBlur</code></li>
-        <li>Cintilar: <code>.5 + .5·sin(3f)</code>; apagam perto do topo</li>
+        <li>Sobem e cintilam</li>
+        <li>Mais calor → mais brasas</li>
+        <li><code>lighter</code>: cores somam → brilho</li>
       </ul>
       <div class="ctrl">
         calor <input type="range" id="rb" min="0" max="1" step=".01" value=".8">
@@ -156,39 +92,6 @@ fx.arc(p.x, p.y, p.t, 0, 7);</pre>
   </div>
 </section>
 
-<!-- 8. TEMPERATURA -> PARTÍCULAS -->
-<section class="slide">
-  <h2>Como a temperatura controla tudo</h2>
-<pre><span class="c">// 2 números entre 0 e 1 controlam o cenário inteiro</span>
-frio  = clamp((cfg.frio - t) / (cfg.frio - (cfg.min - 6)));
-calor = clamp((t - cfg.calor) / ((cfg.max + 8) - cfg.calor));
-
-qtdNeve   = Math.round(TOTAL_NEVE   * frio);
-qtdBrasa  = Math.round(TOTAL_BRASAS * calor);
-alphaFolha = 1 - Math.max(frio, calor);</pre>
-  <p>Todas as partículas <b>continuam se movendo</b>; só as primeiras <code>qtd</code> são desenhadas. Assim nenhuma “congela” e reaparece fora do lugar.</p>
-</section>
-
-<!-- 9. TRANSIÇÃO + DT -->
-<section class="slide">
-  <h2>Transição suave e independente de FPS</h2>
-  <div class="cols">
-<pre><span class="c">// quadros de 60 Hz desde o último</span>
-dt = Math.min(3, (agora - ultimoT) / (1000/60));
-
-<span class="c">// suavização exponencial</span>
-<span class="k">const</span> suave = k => 1 - Math.pow(1 - k, dt);
-frio  += (alvoFrio  - frio)  * suave(.02);
-calor += (alvoCalor - calor) * suave(.02);</pre>
-    <ul>
-      <li>O sensor atualiza a cada 2 s, mas o cenário <b>desliza</b> até o alvo</li>
-      <li><code>1-(1-k)^dt</code>: mesmo resultado a 60, 120 ou 144 Hz</li>
-      <li><code>min(3, …)</code> evita saltos quando a aba volta do 2º plano</li>
-      <li><code>requestAnimationFrame</code> sincroniza com o monitor</li>
-    </ul>
-  </div>
-</section>
-
 <!-- 10. DEMO COMPLETA -->
 <section class="slide">
   <h2>Tudo junto — arraste a temperatura</h2>
@@ -196,22 +99,10 @@ calor += (alvoCalor - calor) * suave(.02);</pre>
   <div class="ctrl">−4 °C <input type="range" id="rt" min="-4" max="40" step=".5" value="18" style="width:50vw"> 40 °C &nbsp; <b id="lt">18 °C</b></div>
 </section>
 
-<!-- 11. CAMADAS -->
-<section class="slide">
-  <h2>Organização em camadas</h2>
-  <ul>
-    <li><b>Canvas de fundo</b> (<code>cx</code>): céu em degradê, sol, nuvens, montanhas — recebe o filtro SVG de “ar tremendo”</li>
-    <li><b>Canvas da frente</b> (<code>fx</code>): partículas, personagem, geada/vermelho nas bordas — <b>sem</b> o filtro, para ficar nítido</li>
-    <li>Cores interpoladas com <code>mix(a, b, t)</code> entre 3 paletas (frio, normal, quente)</li>
-    <li>Redimensionar a janela reescala <code>x, y</code> das partículas proporcionalmente</li>
-  </ul>
-</section>
-
 <!-- 12. FIM -->
 <section class="slide">
   <h1>Obrigado!</h1>
-  <p class="sub">Partícula = estado simples × muitas instâncias × regras de movimento.<br>A temperatura só muda <b>quantas</b> e <b>quão rápido</b>.</p>
-  <p class="sub">Perguntas?</p>
+    <p class="sub">Perguntas?</p>
 </section>
 
 <div id="nav"></div>
@@ -306,11 +197,9 @@ demo("capa", d => { d.n = encher(180, () => neveP(d, false)); d.b = encher(120, 
 
 let corZ = false;
 document.getElementById("bz").onclick = e => { corZ = !corZ; e.target.classList.toggle("on", corZ); };
-demo("dz", d => { d.n = encher(200, () => neveP(d, false)); },
-  (d, dt) => { d.x.clearRect(0, 0, d.W, d.H); passoNeve(d, d.n, .35, dt, corZ); });
 
 demo("dn", d => { d.n = encher(260, () => neveP(d, false)); },
-  (d, dt) => { d.x.clearRect(0, 0, d.W, d.H); passoNeve(d, d.n, +document.getElementById("rn").value, dt); });
+  (d, dt) => { d.x.clearRect(0, 0, d.W, d.H); passoNeve(d, d.n, +document.getElementById("rn").value, dt, corZ); });
 
 let aditivo = true;
 document.getElementById("badd").onclick = e => { aditivo = !aditivo; e.target.classList.toggle("on", aditivo); e.target.textContent = aditivo ? "lighter" : "source-over"; };
