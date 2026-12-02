@@ -377,6 +377,7 @@ function corCeu(i) {
      * O valor z é sorteado. Quanto maior o z (mais perto), maior a partícula,
        mais rápida e mais opaca. Isso imita o que vemos na vida real.
    ===================================================================== */
+const TOTAL_NEVE = 260, TOTAL_BRASAS = 160, TOTAL_FOLHAS = 14;   // tamanho fixo das listas
 const neve = [], brasas = [], folhas = [];
 
 // ---- 5.1 CRIAR: "fábricas" de partículas ----
@@ -419,9 +420,9 @@ function novaFolha() {
 }
 
 // Cria todas as partículas uma única vez
-for (let i = 0; i < 260; i++) neve.push(novaNeve(false));
-for (let i = 0; i < 160; i++) brasas.push(novaBrasa(false));
-for (let i = 0; i < 14; i++) {
+for (let i = 0; i < TOTAL_NEVE; i++) neve.push(novaNeve(false));
+for (let i = 0; i < TOTAL_BRASAS; i++) brasas.push(novaBrasa(false));
+for (let i = 0; i < TOTAL_FOLHAS; i++) {
   const folha = novaFolha();
   folha.x = r() * W;              // no início, espalhadas pela tela
   folhas.push(folha);
