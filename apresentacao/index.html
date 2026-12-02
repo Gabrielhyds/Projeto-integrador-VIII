@@ -40,6 +40,12 @@
   .ciclo b { display: block; font-size: 3.4vh; margin-bottom: .6vh; }
   .ciclo span { font-size: 4vh; color: #8fd1ff; opacity: .6; }
   .ciclo .e { font-size: 5vh; display: block; margin-bottom: 1vh; }
+  pre { margin: 0; background: rgba(8,13,26,.85); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 2.2vh 1.6vw; font: 1.85vh/1.55 Consolas, "Cascadia Code", monospace; color: #d6e2f5; white-space: pre; overflow: hidden; box-shadow: 0 2vh 5vh rgba(0,0,0,.4); }
+  pre .c { color: #6f86a8; font-style: italic; } pre .k { color: #c792ea; } pre .n { color: #ffd38a; } pre .f { color: #82aaff; } pre .s { color: #c3e88d; }
+  pre .hl { display: inline-block; width: calc(100% + 3.2vw); background: rgba(143,209,255,.1); border-left: 3px solid #8fd1ff; margin-left: -1.6vw; padding-left: calc(1.6vw - 3px); }
+  .arq { font-size: 1.8vh; color: #6d7f9c; margin-bottom: .8vh; font-family: Consolas, monospace; }
+  .cols.code { grid-template-columns: 1.15fr 1fr; }
+  .cols.code canvas.demo { height: 44vh; }
   .stack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; }
   .card { padding: 3.5vh 2vw; border-radius: 20px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); position: relative; overflow: hidden; }
   .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
@@ -95,12 +101,28 @@
 <!-- 6. NEVE -->
 <section class="slide">
   <h2>Neve</h2>
-  <div class="cols">
-    <ul>
-      <li>Cai + balança (seno)</li>
-      <li>Mais frio → mais neve e vento</li>
-      <li>Perto = maior e mais rápida</li>
-    </ul>
+  <div class="cols code">
+    <div>
+      <div class="arq">script · seção 5 · desenharNeve()</div>
+<pre><span class="k">const</span> qtdNeve = Math.<span class="f">round</span>(neve.length * frio);
+<span class="k">const</span> vento = <span class="n">1</span> + frio * <span class="n">2.5</span>;
+
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; neve.length; i++) {
+  <span class="k">const</span> p = neve[i];
+<span class="hl">  <span class="c">// ATUALIZAR: cai e balança (seno)</span></span>
+  p.f += <span class="n">.02</span> * dt;
+  p.y += p.v * vento * dt;
+  p.x += (Math.<span class="f">sin</span>(p.f) * <span class="n">.8</span> + frio * <span class="n">1.5</span> * (<span class="n">.5</span> + p.z)) * dt;
+<span class="hl">  <span class="c">// RECICLAR: saiu da tela → volta ao topo</span></span>
+  <span class="k">if</span> (p.y &gt; H + <span class="n">10</span> || p.x &gt; W + <span class="n">10</span>) {
+    neve[i] = <span class="f">novaNeve</span>(<span class="k">true</span>); <span class="k">continue</span>;
+  }
+  <span class="k">if</span> (i &gt;= qtdNeve) <span class="k">continue</span>;
+<span class="hl">  <span class="c">// DESENHAR: perto (z alto) = mais opaco</span></span>
+  fx.fillStyle = <span class="s">`rgba(255,255,255,${.45 + p.z * .5})`</span>;
+  fx.<span class="f">beginPath</span>(); fx.<span class="f">arc</span>(p.x, p.y, p.t, <span class="n">0</span>, <span class="n">7</span>); fx.<span class="f">fill</span>();
+}</pre>
+    </div>
     <div>
       <canvas class="demo" id="dn"></canvas>
       <div class="ctrl">frio <input type="range" id="rn" min="0" max="1" step=".01" value=".7"> <button id="bz">Colorir por z</button></div>
@@ -111,13 +133,25 @@
 <!-- 7. BRASAS -->
 <section class="slide">
   <h2>Brasas</h2>
-  <div class="cols">
+  <div class="cols code">
     <div>
-      <ul>
-        <li>Sobem e cintilam</li>
-        <li>Mais calor → mais brasas</li>
-        <li><code>lighter</code>: cores somam → brilho</li>
-      </ul>
+      <div class="arq">script · seção 5 · desenharBrasas()</div>
+<pre><span class="hl">fx.globalCompositeOperation = <span class="s">"lighter"</span>; <span class="c">// cores SOMAM</span></span>
+
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; brasas.length; i++) {
+  <span class="k">const</span> p = brasas[i];
+  p.f += <span class="n">.08</span> * dt;
+  p.y -= p.v * (<span class="n">1</span> + calor) * dt;   <span class="c">// sobe</span>
+  p.x += Math.<span class="f">sin</span>(p.f) * <span class="n">1.1</span> * dt; <span class="c">// balança</span>
+  <span class="k">if</span> (p.y &lt; <span class="n">-10</span>) { brasas[i] = <span class="f">novaBrasa</span>(<span class="k">true</span>); <span class="k">continue</span>; }
+  <span class="k">if</span> (i &gt;= qtdBrasa) <span class="k">continue</span>;
+
+  <span class="k">const</span> pisca = <span class="n">.5</span> + <span class="n">.5</span> * Math.<span class="f">sin</span>(p.f * <span class="n">3</span>);
+<span class="hl">  <span class="c">// halo grande e fraco</span></span>
+  fx.<span class="f">arc</span>(p.x, p.y, p.t * <span class="n">3</span>, <span class="n">0</span>, <span class="n">7</span>);  <span class="c">// alfa .18</span>
+<span class="hl">  <span class="c">// núcleo pequeno e forte</span></span>
+  fx.<span class="f">arc</span>(p.x, p.y, p.t, <span class="n">0</span>, <span class="n">7</span>);      <span class="c">// alfa .4–1</span>
+}</pre>
       <div class="ctrl">
         calor <input type="range" id="rb" min="0" max="1" step=".01" value=".8">
         <button id="badd" class="on">lighter</button>
